@@ -184,10 +184,29 @@ async function run() {
         })
 
         app.post('/users', async (req, res) => {
-            const user = req.body;
-            const result = await usersCollection.insertOne(user);
+            try {
+                const user = req.body;
+                const result = await usersCollection.insertOne(user);
+
+                //generate JWT token
+                const token = jwt.sign({ userId: result.insertedId }, process.env.ACCESS_TOKEN, { expiresIn: '1d' })
+
+                res.status(201).json({ accessToken: token, result: result });
+
+            } catch (error) {
+                res.status(500).json({ error: error.message })
+            }
+        })
+
+
+        // Deleting users
+
+        app.delete('/users/:id', verifyJWT, verifyAdmin, async (req, res) => {
+            const id = req.params.id;
+            const filter = { _id: ObjectId(id) };
+            const result = await usersCollection.deleteOne(filter);
             res.send(result);
-        });
+        })
 
         app.put('/users/admin/:id', verifyJWT, verifyAdmin, async (req, res) => {
 
